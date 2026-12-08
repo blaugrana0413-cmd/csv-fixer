@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV文字化け一発修正ツール（無料・登録不要・完全ローカル処理）| Simple Automation Lab</title>
+  <meta name="description" content="Excelで開くと文字化けするCSVファイルをドラッグ＆ドロップで自動修復。Shift_JIS / UTF-8 / EUC-JP を自動判定し、BOM付きUTF-8へブラウザ内だけで安全に変換。サーバー送信なし・完全無料。" />
+  <meta property="og:title" content="CSV文字化け一発修正ツール — 登録不要・完全ローカル処理" />
+  <meta property="og:description" content="Fix garbled Japanese & UTF-8 CSV files for Excel in one click. 100% browser-based, zero server upload." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://blaugrana0413-cmd.github.io/csv-fixer/" />
+  <link rel="canonical" href="https://blaugrana0413-cmd.github.io/csv-fixer/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "CSV文字化け一発修正ツール (CSV Encoding Fixer)",
+    "url": "https://blaugrana0413-cmd.github.io/csv-fixer/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+    "description": "100% client-side CSV encoding detector and Excel UTF-8 BOM converter."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --border: #e2e8f0;
+      --accent: #1a73e8;
+      --accent-dark: #1557b0;
+      --accent-soft: #eff6ff;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .brand:hover { text-decoration: none; }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .nav-link { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .nav-link:hover { color: var(--accent); text-decoration: none; }
+    .lang-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lang-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+    main {
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 24px 68px;
+      flex: 1;
+    }
+
+    .hero { margin-bottom: 28px; }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .badge-blue {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+    h1 {
+      font-size: clamp(24px, 3.8vw, 34px);
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+    .hero p {
+      font-size: 15px;
+      color: var(--text-muted);
+      max-width: 720px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 38px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-icon {
+      font-size: 34px;
+      margin-bottom: 8px;
+    }
+    .drop-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .drop-sub {
+      font-size: 13px;
+      color: var(--text-subtle);
+      margin-bottom: 16px;
+    }
+    .drop-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+    .workspace { display: none; }
+    .workspace.active { display: block; }
+
+    .file-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .file-tab {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .file-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .toast {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-text);
+      background: var(--green-bg);
+      padding: 6px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .toast.show { display: inline-block; }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .preview-header h2 { font-size: 15px; font-weight: 800; }
+    .view-toggle { display: flex; gap: 6px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #f1f5f9;
+      padding: 8px 12px;
+      text-align: left;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .raw-box {
+      display: none;
+      width: 100%;
+      min-height: 240px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #0f172a;
+      color: #e2e8f0;
+      overflow: auto;
+      white-space: pre;
+    }
+    .raw-box.active { display: block; }
+
+    .bridge-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #dbeafe;
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .bridge-card h2 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .bridge-card > p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .bridge-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bridge-item strong { font-size: 14px; color: var(--text); }
+    .bridge-item span { font-size: 12.5px; color: var(--text-muted); flex: 1; }
+    .bridge-item a { font-size: 13px; font-weight: 700; margin-top: 4px; }
+
+    .faq h2 {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .faq details {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .faq summary {
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .faq p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 22px 24px;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+    .footer-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--text-subtle); }
+
+    [data-lang="en"] { display: none; }
+    body.en [data-lang="ja"] { display: none; }
+    body.en [data-lang="en"] { display: revert; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a href="/automation/" class="brand">
+        <span>Simple Automation Lab</span>
+      </a>
+      <div class="nav-right">
+        <a href="/automation/" class="nav-link">
+          <span data-lang="ja">ツール一覧</span>
+          <span data-lang="en">All Tools</span>
+        </a>
+        <a href="/" class="nav-link">Co Creation Lab</a>
+        <button id="langToggle" class="lang-btn" type="button">EN / 日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge">100% LOCAL &bull; NO SERVER UPLOAD</span>
+        <span class="badge badge-blue">
+          <span data-lang="ja">完全無料・登録不要</span>
+          <span data-lang="en">FREE &bull; NO SIGNUP</span>
+        </span>
+      </div>
+      <h1>
+        <span data-lang="ja">CSV文字化け一発修正ツール</span>
+        <span data-lang="en">CSV Encoding Fixer for Excel</span>
+      </h1>
+      <p>
+        <span data-lang="ja">Excelで開くと文字化けするCSV（Shift_JIS / UTF-8 / EUC-JP）を自動判定し、<strong>Excelでそのまま開ける「UTF-8（BOM付き）」</strong>へ1クリック変換。すべての処理はあなたのブラウザ内だけで完結するため、顧客リストや経理データも安心して変換できます。</span>
+        <span data-lang="en">Instantly detect Shift_JIS, UTF-8, or EUC-JP encoding and convert garbled CSV files into Excel-safe UTF-8 (with BOM) or TSV. Runs 100% locally in your browser — your files are never uploaded anywhere.</span>
+      </p>
+    </section>
+
+    <!-- Upload Dropzone -->
+    <section class="panel">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Select CSV file">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">
+          <span data-lang="ja">ここにCSVファイルをドラッグ＆ドロップ</span>
+          <span data-lang="en">Drag &amp; drop CSV files here</span>
+        </div>
+        <div class="drop-sub">
+          <span data-lang="ja">.csv / .tsv / .txt 対応・複数ファイル一括OK・サーバー送信一切なし</span>
+          <span data-lang="en">Supports .csv / .tsv / .txt &bull; Multiple files supported &bull; 100% offline-safe</span>
+        </div>
+        <div class="drop-actions">
+          <button id="pickBtn" class="btn btn-primary" type="button">
+            <span data-lang="ja">ファイルを選択</span>
+            <span data-lang="en">Choose Files</span>
+          </button>
+          <button id="sampleBtn" class="btn btn-outline" type="button">
+            <span data-lang="ja">サンプルCSVで試す（Shift_JIS）</span>
+            <span data-lang="en">Try Sample CSV (Shift_JIS)</span>
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" multiple hidden />
+      </div>
+    </section>
+
+    <!-- Conversion Workspace -->
+    <section id="workspace" class="panel workspace">
+      <div id="fileTabs" class="file-tabs"></div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label"><span data-lang="ja">自動判定の文字コード</span><span data-lang="en">Detected Encoding</span></div>
+          <div id="statEncoding" class="stat-val">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label"><span data-lang="ja">行数 × 列数</span><span data-lang="en">Rows &times; Columns</span></div>
+          <div id="statShape" class="stat-val">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label"><span data-lang="ja">区切り文字 / 改行</span><span data-lang="en">Delimiter / EOL</span></div>
+          <div id="statFormat" class="stat-val">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label"><span data-lang="ja">ファイルサイズ</span><span data-lang="en">File Size</span></div>
+          <div id="statSize" class="stat-val">-</div>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="inputEncoding">
+            <span data-lang="ja">読み込み文字コード（プレビューが化ける場合は切替）</span>
+            <span data-lang="en">Input Encoding (override if needed)</span>
+          </label>
+          <select id="inputEncoding">
+            <option value="auto">Auto（自動判定）</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="shift_jis">Shift_JIS / CP932 (Windows日本語)</option>
+            <option value="euc-jp">EUC-JP</option>
+            <option value="iso-2022-jp">ISO-2022-JP (JIS)</option>
+            <option value="utf-16le">UTF-16 LE</option>
+            <option value="utf-16be">UTF-16 BE</option>
+            <option value="windows-1252">Windows-1252 (Western)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="outputFormat">
+            <span data-lang="ja">出力形式（ダウンロード）</span>
+            <span data-lang="en">Output Encoding</span>
+          </label>
+          <select id="outputFormat">
+            <option value="utf8-bom">UTF-8（BOM付き・Excel文字化け防止／推奨）</option>
+            <option value="utf8">UTF-8（BOMなし・Googleスプレッドシート / Python向け）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="outputDelimiter">
+            <span data-lang="ja">出力区切り文字</span>
+            <span data-lang="en">Output Delimiter</span>
+          </label>
+          <select id="outputDelimiter">
+            <option value="keep">元のまま（自動維持）</option>
+            <option value="comma">カンマ区切り（CSV）</option>
+            <option value="tab">タブ区切り（TSV）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="outputEol">
+            <span data-lang="ja">改行コード</span>
+            <span data-lang="en">Line Ending</span>
+          </label>
+          <select id="outputEol">
+            <option value="crlf">CRLF（Windows / Excel標準）</option>
+            <option value="lf">LF（Mac / Linux / システム向け）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="downloadBtn" class="btn btn-success" type="button">
+          <span data-lang="ja">⬇ 修正済みCSVをダウンロード</span>
+          <span data-lang="en">⬇ Download Fixed CSV</span>
+        </button>
+        <button id="downloadAllBtn" class="btn btn-primary" type="button" style="display:none;">
+          <span data-lang="ja">⬇ 全ファイルを一括ダウンロード</span>
+          <span data-lang="en">⬇ Download All Files</span>
+        </button>
+        <button id="copyTsvBtn" class="btn btn-outline" type="button">
+          <span data-lang="ja">📋 スプレッドシート用にコピー（TSV）</span>
+          <span data-lang="en">📋 Copy as TSV for Sheets</span>
+        </button>
+        <button id="clearBtn" class="btn btn-outline" type="button">
+          <span data-lang="ja">クリア</span>
+          <span data-lang="en">Clear</span>
+        </button>
+        <span id="toast" class="toast"></span>
+      </div>
+
+      <div class="preview-header">
+        <h2>
+          <span data-lang="ja">プレビュー（先頭20行・文字化けが直っているか確認）</span>
+          <span data-lang="en">Live Preview (first 20 rows)</span>
+        </h2>
+        <div class="view-toggle">
+          <button id="viewTableBtn" class="btn btn-sm btn-primary" type="button">Table</button>
+          <button id="viewRawBtn" class="btn btn-sm btn-outline" type="button">Raw Text</button>
+        </div>
+      </div>
+
+      <div id="tableWrap" class="table-wrap">
+        <table id="previewTable"></table>
+      </div>
+      <pre id="rawBox" class="raw-box"></pre>
+    </section>
+
+    <!-- Natural Product Bridge -->
+    <section class="bridge-card">
+      <h2>
+        <span data-lang="ja">表データ・CSVやメール作業をもっと自動化したい方へ</span>
+        <span data-lang="en">Automate more of your table &amp; spreadsheet workflows</span>
+      </h2>
+      <p>
+        <span data-lang="ja">Simple Automation Lab では、CSV処理やスプレッドシート業務を1クリック化するツールを公開しています。</span>
+        <span data-lang="en">Explore more privacy-first extensions and Google Workspace kits from Simple Automation Lab.</span>
+      </p>
+      <div class="bridge-grid">
+        <div class="bridge-item">
+          <strong>TableSnap（Chrome拡張）</strong>
+          <span>
+            <span data-lang="ja">Webページ上の表を崩さず1クリックでCSV / Excel用に抽出・コピー。</span>
+            <span data-lang="en">Extract any HTML table on the web to clean CSV or TSV in one click.</span>
+          </span>
+          <a href="https://chromewebstore.google.com/detail/cbkkgijedlfndddhkobichlaieifooak" target="_blank" rel="noopener">
+            <span data-lang="ja">Chromeウェブストアで見る &rarr;</span>
+            <span data-lang="en">Get on Chrome Web Store &rarr;</span>
+          </a>
+        </div>
+        <div class="bridge-item">
+          <strong>
+            <span data-lang="ja">顧客リスト→Gmail下書き一括作成GAS</span>
+            <span data-lang="en">Bulk Gmail Draft Generator (GAS)</span>
+          </strong>
+          <span>
+            <span data-lang="ja">スプレッドシートの名簿から宛名差し込み済みGmail下書きを誤送信ゼロで一括作成。</span>
+            <span data-lang="en">Create personalized Gmail drafts in bulk from Google Sheets before sending.</span>
+          </span>
+          <a href="https://cocreation-lab.booth.pm/items/9327774" target="_blank" rel="noopener">
+            <span data-lang="ja">無料お試し版を見る（BOOTH）&rarr;</span>
+            <span data-lang="en">Try Free Lite Edition &rarr;</span>
+          </a>
+        </div>
+        <div class="bridge-item">
+          <strong>
+            <span data-lang="ja">Gmail領収書・請求書 自動収集GAS</span>
+            <span data-lang="en">Gmail Receipt &amp; Invoice Collector</span>
+          </strong>
+          <span>
+            <span data-lang="ja">領収書PDFを自動収集しGoogleドライブ整理＆スプレッドシート台帳化。</span>
+            <span data-lang="en">Auto-archive PDF receipts from Gmail to Google Drive &amp; Sheets.</span>
+          </span>
+          <a href="https://cocreation-lab.booth.pm/items/9303183" target="_blank" rel="noopener">
+            <span data-lang="ja">無料お試し版を見る（BOOTH）&rarr;</span>
+            <span data-lang="en">Try Free Lite Edition &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ for SEO & User Clarity -->
+    <section class="faq">
+      <h2>
+        <span data-lang="ja">よくある質問（FAQ）</span>
+        <span data-lang="en">Frequently Asked Questions</span>
+      </h2>
+      <details open>
+        <summary>
+          <span data-lang="ja">Q. 顧客名簿や経理CSVを入れても安全ですか？データはサーバーに送信されますか？</span>
+          <span data-lang="en">Q. Is it safe for sensitive CSV data? Are files uploaded to a server?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">はい、完全に安全です。このツールは100%ブラウザ内のJavaScriptだけで動作しており、ファイルの内容が外部サーバーへ送信・保存されることは一切ありません。</span>
+          <span data-lang="en">Yes. All decoding, previewing, and conversion happen strictly inside your browser using JavaScript. Zero data ever leaves your device.</span>
+        </p>
+      </details>
+      <details>
+        <summary>
+          <span data-lang="ja">Q. なぜExcelでCSVを開くと文字化けするのですか？</span>
+          <span data-lang="en">Q. Why does Excel show garbled text when opening UTF-8 CSV files?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">Windows版Excelは、先頭に「BOM（バイトオーダーマーク）」が付いていないUTF-8のCSVをShift_JISと誤認して開いてしまうためです。本ツールで「UTF-8（BOM付き）」に変換すれば、ダブルクリックするだけで文字化けせず綺麗に開けます。</span>
+          <span data-lang="en">Excel on Windows assumes CSV files without a Byte Order Mark (BOM) are encoded in the local legacy code page (like Shift_JIS). Adding a UTF-8 BOM lets Excel open UTF-8 CSVs cleanly on double-click.</span>
+        </p>
+      </details>
+      <details>
+        <summary>
+          <span data-lang="ja">Q. Shift_JIS（CP932）のCSVをGoogleスプレッドシートやPythonで使う場合は？</span>
+          <span data-lang="en">Q. Which format should I pick for Google Sheets or Python?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">出力形式を「UTF-8（BOMなし）」、改行コードを「LF」に切り替えてダウンロードするか、「スプレッドシート用にコピー（TSV）」ボタンでそのまま貼り付けられます。</span>
+          <span data-lang="en">Choose "UTF-8 (no BOM)" with LF line endings, or click "Copy as TSV for Sheets" to paste directly into Google Sheets.</span>
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>&copy; 2026 Simple Automation Lab &bull; Co Creation Lab</span>
+      <div class="footer-links">
+        <a href="/automation/">Simple Automation Lab</a>
+        <a href="/">Co Creation Lab</a>
+        <a href="/privacy-policy/">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Language toggle (shared with main site)
+      const savedLang = localStorage.getItem("ccl_lang");
+      const defaultEn = savedLang ? savedLang === "en" : !(navigator.language || "").toLowerCase().startsWith("ja");
+      if (defaultEn) document.body.classList.add("en");
+      document.getElementById("langToggle").addEventListener("click", function () {
+        const isEn = document.body.classList.toggle("en");
+        localStorage.setItem("ccl_lang", isEn ? "en" : "ja");
+      });
+
+      // State
+      let filesState = []; // { name, bytes, detectedLabel, detectedEnc, hasBom, eol, delimiter, text, rows }
+      let activeIndex = 0;
+      let viewMode = "table";
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const pickBtn = document.getElementById("pickBtn");
+      const sampleBtn = document.getElementById("sampleBtn");
+      const workspace = document.getElementById("workspace");
+      const fileTabs = document.getElementById("fileTabs");
+      const statEncoding = document.getElementById("statEncoding");
+      const statShape = document.getElementById("statShape");
+      const statFormat = document.getElementById("statFormat");
+      const statSize = document.getElementById("statSize");
+      const inputEncodingEl = document.getElementById("inputEncoding");
+      const outputFormatEl = document.getElementById("outputFormat");
+      const outputDelimiterEl = document.getElementById("outputDelimiter");
+      const outputEolEl = document.getElementById("outputEol");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const downloadAllBtn = document.getElementById("downloadAllBtn");
+      const copyTsvBtn = document.getElementById("copyTsvBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const toastEl = document.getElementById("toast");
+      const viewTableBtn = document.getElementById("viewTableBtn");
+      const viewRawBtn = document.getElementById("viewRawBtn");
+      const tableWrap = document.getElementById("tableWrap");
+      const previewTable = document.getElementById("previewTable");
+      const rawBox = document.getElementById("rawBox");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        return (n / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function scoreJapaneseText(str) {
+        let score = 0;
+        const sample = str.slice(0, 4000);
+        for (let i = 0; i < sample.length; i++) {
+          const c = sample.charCodeAt(i);
+          if ((c >= 0x3040 && c <= 0x309f) || (c >= 0x30a0 && c <= 0x30ff)) score += 3; // Hiragana / Katakana
+          else if (c >= 0x4e00 && c <= 0x9fff) score += 2; // Common Kanji
+          else if (c === 0xfffd) score -= 20; // Replacement char
+        }
+        return score;
+      }
+
+      function detectEncoding(bytes) {
+        // 1. BOM check
+        if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+          return { enc: "utf-8", label: "UTF-8 (BOM付き)", hasBom: true };
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+          return { enc: "utf-16le", label: "UTF-16 LE (BOM付き)", hasBom: true };
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+          return { enc: "utf-16be", label: "UTF-16 BE (BOM付き)", hasBom: true };
+        }
+
+        // 2. Check for pure ASCII
+        let isAscii = true;
+        let hasEsc = false;
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] === 0x1b) hasEsc = true;
+          if (bytes[i] >= 0x80) { isAscii = false; }
+        }
+        if (hasEsc) {
+          try {
+            new TextDecoder("iso-2022-jp", { fatal: true }).decode(bytes);
+            return { enc: "iso-2022-jp", label: "ISO-2022-JP (JIS)", hasBom: false };
+          } catch (_) {}
+        }
+        if (isAscii) {
+          return { enc: "utf-8", label: "UTF-8 / ASCII (BOMなし)", hasBom: false };
+        }
+
+        // 3. Strict UTF-8
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          return { enc: "utf-8", label: "UTF-8 (BOMなし)", hasBom: false };
+        } catch (_) {}
+
+        // 4. Compare Shift_JIS vs EUC-JP
+        const candidates = [];
+        for (const enc of ["shift_jis", "euc-jp"]) {
+          try {
+            const decoded = new TextDecoder(enc, { fatal: true }).decode(bytes);
+            candidates.push({
+              enc,
+              label: enc === "shift_jis" ? "Shift_JIS / CP932" : "EUC-JP",
+              score: scoreJapaneseText(decoded) + (enc === "shift_jis" ? 1 : 0)
+            });
+          } catch (_) {}
+        }
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => b.score - a.score);
+          return { enc: candidates[0].enc, label: candidates[0].label, hasBom: false };
+        }
+
+        // 5. Fallback non-fatal Shift_JIS vs Windows-1252
+        const sjisText = new TextDecoder("shift_jis").decode(bytes);
+        if (scoreJapaneseText(sjisText) > 5) {
+          return { enc: "shift_jis", label: "Shift_JIS (推定)", hasBom: false };
+        }
+        return { enc: "windows-1252", label: "Windows-1252", hasBom: false };
+      }
+
+      function detectDelimiter(text) {
+        const lines = text.split(/\r\n|\n|\r/).filter(Boolean).slice(0, 10);
+        const candidates = [",", "\t", ";"];
+        let best = ",";
+        let bestScore = -1;
+        for (const d of candidates) {
+          const counts = lines.map(l => (l.split(d).length - 1));
+          const sum = counts.reduce((a, b) => a + b, 0);
+          if (sum === 0) continue;
+          const consistent = counts.every(c => c === counts[0]) ? 1.5 : 1;
+          const score = sum * consistent;
+          if (score > bestScore) { bestScore = score; best = d; }
+        }
+        return best;
+      }
+
+      function detectEol(text) {
+        if (text.includes("\r\n")) return "CRLF";
+        if (text.includes("\n")) return "LF";
+        if (text.includes("\r")) return "CR";
+        return "LF";
+      }
+
+      function parseDelimited(text, delimiter) {
+        const rows = [];
+        let row = [];
+        let cell = "";
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              row.push(cell);
+              cell = "";
+            } else if (ch === "\r" && next === "\n") {
+              row.push(cell);
+              rows.push(row);
+              row = [];
+              cell = "";
+              i++;
+            } else if (ch === "\n" || ch === "\r") {
+              row.push(cell);
+              rows.push(row);
+              row = [];
+              cell = "";
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function serializeDelimited(rows, delimiter, eol) {
+        return rows.map(r => r.map(v => {
+          const s = String(v == null ? "" : v);
+          if (s.includes('"') || s.includes(delimiter) || s.includes("\n") || s.includes("\r")) {
+            return '"' + s.replace(/"/g, '""') + '"';
+          }
+          return s;
+        }).join(delimiter)).join(eol);
+      }
+
+      function decodeItem(item, encOverride) {
+        const enc = encOverride === "auto" ? item.detectedEnc : encOverride;
+        let text = new TextDecoder(enc).decode(item.bytes);
+        if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+        item.text = text;
+        item.eol = detectEol(text);
+        item.delimiter = detectDelimiter(text);
+        item.rows = parseDelimited(text, item.delimiter);
+      }
+
+      function buildOutputText(item) {
+        const targetDelimOpt = outputDelimiterEl.value;
+        const targetDelim = targetDelimOpt === "comma" ? "," : targetDelimOpt === "tab" ? "\t" : item.delimiter;
+        const eol = outputEolEl.value === "crlf" ? "\r\n" : "\n";
+        if (targetDelim === item.delimiter) {
+          return item.text.replace(/\r\n|\r|\n/g, eol);
+        }
+        return serializeDelimited(item.rows, targetDelim, eol);
+      }
+
+      function buildOutputFilename(item) {
+        const base = item.name.replace(/\.(csv|tsv|txt)$/i, "");
+        const ext = outputDelimiterEl.value === "tab" ? ".tsv" : ".csv";
+        return base + "_fixed" + ext;
+      }
+
+      function triggerDownload(item) {
+        const outText = buildOutputText(item);
+        const withBom = outputFormatEl.value === "utf8-bom";
+        const parts = withBom ? [new Uint8Array([0xef, 0xbb, 0xbf]), outText] : [outText];
+        const blob = new Blob(parts, { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = buildOutputFilename(item);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function renderActive() {
+        if (filesState.length === 0) {
+          workspace.classList.remove("active");
+          return;
+        }
+        workspace.classList.add("active");
+        const item = filesState[activeIndex];
+        decodeItem(item, inputEncodingEl.value);
+
+        // Tabs
+        fileTabs.innerHTML = "";
+        filesState.forEach((f, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "file-tab" + (idx === activeIndex ? " active" : "");
+          btn.textContent = f.name;
+          btn.addEventListener("click", () => {
+            activeIndex = idx;
+            renderActive();
+          });
+          fileTabs.appendChild(btn);
+        });
+        downloadAllBtn.style.display = filesState.length > 1 ? "inline-flex" : "none";
+
+        // Stats
+        const maxCols = item.rows.reduce((m, r) => Math.max(m, r.length), 0);
+        const delimLabel = item.delimiter === "\t" ? "TAB (TSV)" : item.delimiter === ";" ? "Semicolon (;)" : "Comma (,)";
+        statEncoding.textContent = item.detectedLabel;
+        statShape.textContent = `${item.rows.length.toLocaleString()} × ${maxCols}`;
+        statFormat.textContent = `${delimLabel} / ${item.eol}`;
+        statSize.textContent = formatBytes(item.bytes.length);
+
+        // Preview Table (first 20 rows)
+        previewTable.innerHTML = "";
+        const previewRows = item.rows.slice(0, 20);
+        previewRows.forEach((r, rIdx) => {
+          const tr = document.createElement("tr");
+          for (let c = 0; c < maxCols; c++) {
+            const el = document.createElement(rIdx === 0 ? "th" : "td");
+            el.textContent = r[c] != null ? r[c] : "";
+            el.title = el.textContent;
+            tr.appendChild(el);
+          }
+          previewTable.appendChild(tr);
+        });
+
+        // Raw preview
+        rawBox.textContent = item.text.slice(0, 4000) + (item.text.length > 4000 ? "\n... (truncated preview)" : "");
+      }
+
+      async function handleFiles(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const loaded = [];
+        for (const file of fileList) {
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const det = detectEncoding(bytes);
+          loaded.push({
+            name: file.name,
+            bytes,
+            detectedEnc: det.enc,
+            detectedLabel: det.label,
+            hasBom: det.hasBom,
+            eol: "LF",
+            delimiter: ",",
+            text: "",
+            rows: []
+          });
+        }
+        filesState = loaded;
+        activeIndex = 0;
+        inputEncodingEl.value = "auto";
+        renderActive();
+      }
+
+      // Events
+      pickBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+      fileInput.addEventListener("change", () => { handleFiles(fileInput.files); fileInput.value = ""; });
+
+      ["dragenter", "dragover"].forEach(ev => dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      }));
+      ["dragleave", "drop"].forEach(ev => dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      }));
+      dropzone.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
+
+      // Built-in authentic Shift_JIS sample CSV (no external dependency)
+      sampleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        // Genuine Shift_JIS bytes for:
+        // 会社名,担当者,金額,備考\r\n
+        // 株式会社サンプル,山田 太郎,12800,請求書送付済み\r\n
+        // 合同会社テスト,佐藤 花子,54000,来月入金予定\r\n
+        const sjisBytes = new Uint8Array([
+          0x89,0xef,0x8e,0xd0,0x96,0xbc,0x2c,0x92,0x53,0x93,0x96,0x8e,0xd2,0x2c,0x8b,0xe0,0x8a,0x7a,0x2c,0x94,0xf5,0x8d,0x6c,0x0d,0x0a,
+          0x8a,0x94,0x8e,0xae,0x89,0xef,0x8e,0xd0,0x83,0x54,0x83,0x93,0x83,0x76,0x83,0x8b,0x2c,0x8e,0x52,0x93,0x63,0x20,0x91,0xbe,0x98,0x59,0x2c,0x31,0x32,0x38,0x30,0x30,0x2c,0x90,0xbf,0x8b,0x81,0x8f,0x91,0x91,0x97,0x95,0x74,0x8d,0xcf,0x82,0xdd,0x0d,0x0a,
+          0x8d,0x87,0x93,0xaf,0x89,0xef,0x8e,0xd0,0x83,0x65,0x83,0x58,0x83,0x67,0x2c,0x8d,0xb2,0x93,0xa1,0x20,0x89,0xd4,0x8e,0x71,0x2c,0x35,0x34,0x30,0x30,0x30,0x2c,0x97,0x88,0x8c,0x8e,0x93,0xfc,0x8b,0xe0,0x97,0x5c,0x92,0xe8,0x0d,0x0a
+        ]);
+        const det = detectEncoding(sjisBytes);
+        filesState = [{
+          name: "sample_shift_jis.csv",
+          bytes: sjisBytes,
+          detectedEnc: det.enc,
+          detectedLabel: det.label,
+          hasBom: det.hasBom,
+          eol: "CRLF",
+          delimiter: ",",
+          text: "",
+          rows: []
+        }];
+        activeIndex = 0;
+        inputEncodingEl.value = "auto";
+        renderActive();
+        showToast(document.body.classList.contains("en") ? "Loaded Shift_JIS sample!" : "Shift_JISサンプルを読み込みました！");
+      });
+
+      inputEncodingEl.addEventListener("change", renderActive);
+
+      downloadBtn.addEventListener("click", () => {
+        if (!filesState[activeIndex]) return;
+        triggerDownload(filesState[activeIndex]);
+        showToast(document.body.classList.contains("en") ? "Downloaded!" : "ダウンロードしました！");
+      });
+
+      downloadAllBtn.addEventListener("click", () => {
+        filesState.forEach((item, idx) => {
+          decodeItem(item, inputEncodingEl.value);
+          setTimeout(() => triggerDownload(item), idx * 250);
+        });
+        showToast(document.body.classList.contains("en") ? "Downloading all files..." : `${filesState.length}件を一括ダウンロード中...`);
+      });
+
+      copyTsvBtn.addEventListener("click", async () => {
+        if (!filesState[activeIndex]) return;
+        const tsv = serializeDelimited(filesState[activeIndex].rows, "\t", "\n");
+        try {
+          await navigator.clipboard.writeText(tsv);
+          showToast(document.body.classList.contains("en") ? "Copied as TSV!" : "TSV形式でコピーしました（そのままスプレッドシートへ貼付OK）");
+        } catch (_) {
+          showToast("Copy failed");
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        filesState = [];
+        activeIndex = 0;
+        renderActive();
+      });
+
+      viewTableBtn.addEventListener("click", () => {
+        viewMode = "table";
+        tableWrap.style.display = "block";
+        rawBox.classList.remove("active");
+        viewTableBtn.className = "btn btn-sm btn-primary";
+        viewRawBtn.className = "btn btn-sm btn-outline";
+      });
+
+      viewRawBtn.addEventListener("click", () => {
+        viewMode = "raw";
+        tableWrap.style.display = "none";
+        rawBox.classList.add("active");
+        viewRawBtn.className = "btn btn-sm btn-primary";
+        viewTableBtn.className = "btn btn-sm btn-outline";
+      });
+    })();
+  </script>
+</body>
+</html>
